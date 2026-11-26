@@ -13,6 +13,7 @@ class IptvApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        tv.luna.player.recording.RecordingTip.prefs = getSharedPreferences("luna_tips", MODE_PRIVATE)
         // Once per old playlist: encrypt its login and take it out of saved links (no-op afterwards).
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             container.search // created here, not lazily on the main thread (it registers a Room observer)

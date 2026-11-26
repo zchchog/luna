@@ -134,13 +134,6 @@ fun RecordingsScreen(nav: (@Composable () -> Unit)?, onPlay: (RecordingEntity) -
         Column(Modifier.padding(if (nav != null) androidx.compose.foundation.layout.PaddingValues(start = 50.dp, end = 50.dp, top = 22.dp) else androidx.compose.foundation.layout.PaddingValues(0.dp))) {
             nav?.invoke()
             val list = rows?.filter { !(it.status == RecStatus.SKIPPED && it.statusReason == CANCELLED) }
-            if (list != null && list.isEmpty()) {
-                // Plain text: nothing to select here.
-                Column(Modifier.padding(start = 8.dp, top = 40.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Nothing recorded yet", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = textColor)
-                    Text("Hold OK on a programme in the TV guide and choose Record. It will show up here.", fontSize = 15.sp, color = textColor.copy(alpha = .8f))
-                }
-            }
             val all = list.orEmpty()
             val sections = listOf(
                 "Recording now" to all.filter { it.status == RecStatus.RECORDING },
@@ -155,6 +148,14 @@ fun RecordingsScreen(nav: (@Composable () -> Unit)?, onPlay: (RecordingEntity) -
                 .focusProperties { enter = { enterRow ?: androidx.compose.ui.focus.FocusRequester.Default } }.focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 60.dp)) {
                 item(key = "header") { RecordingsHeader(c, all.count { it.playable() }, all.count { it.status == RecStatus.SCHEDULED }) }
+                // Nothing yet: a plain message under the header (not a card, nothing to select).
+                if (list != null && all.isEmpty()) item(key = "empty") {
+                    Column(Modifier.padding(start = 4.dp, top = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Nothing recorded yet", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = textColor)
+                        Text("Press OK on an upcoming programme in the TV guide and choose Record episode. It will show up here.",
+                            fontSize = 15.sp, color = textColor.copy(alpha = .8f))
+                    }
+                }
                 sections.forEach { (heading, items) ->
                     item(key = "h-$heading") {
                         Text(heading.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp, color = Color(0xB3FFFFFF),

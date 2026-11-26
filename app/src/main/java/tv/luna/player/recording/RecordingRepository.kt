@@ -69,7 +69,7 @@ class RecordingRepository(
             current?.let { it.stop + s.endLateMin * MIN } ?: (t + NO_GUIDE_CAP), null)
         val others = runningOn(ch.providerId)
         val w = watchingOn(ch.providerId)
-        suspend fun go() { val id = dao.insert(r); if (started(r.copy(id = id))) prompt.value = Prompt.Notice("Recording ${r.title}") }
+        suspend fun go() { val id = dao.insert(r); if (started(r.copy(id = id))) confirm("Recording ${r.title}") }
         when (gate(limitFor(ch.providerId), others.size + w, w)) {
             Gate.GO -> go()
             Gate.ASK -> prompt.value = Prompt.RecordNowStopsWatching(displayName) { stopPlayer(); scope.launch { go() } }
@@ -84,7 +84,7 @@ class RecordingRepository(
         val (r, changed) = trimBackToBack(new, dao.onChannel(ch.id, listOf(RecStatus.SCHEDULED, RecStatus.RECORDING)))
         changed.forEach { dao.update(it) }
         arm(r.copy(id = dao.insert(r)))
-        if (!quiet) prompt.value = Prompt.Notice("Scheduled ${p.title}, ${dayDate(p.start)} ${clockTime(p.start)}")
+        if (!quiet) confirm("Scheduled ${p.title}, ${dayDate(p.start)} ${clockTime(p.start)}")
     }
 
     /** "Record series": from now on every showing of [p]'s title on this channel is scheduled, until the rule is stopped. */
@@ -93,7 +93,7 @@ class RecordingRepository(
             dao.insertRule(SeriesRuleEntity(providerId = ch.providerId, channelId = ch.id, channelName = displayName, title = p.title))
         }
         val n = applySeries()
-        prompt.value = Prompt.Notice("Recording the series ${p.title}" + if (n > 0) ": $n showing${if (n == 1) "" else "s"} scheduled" else "")
+        confirm("Recording the series ${p.title}" + if (n > 0) ": $n showing${if (n == 1) "" else "s"} scheduled" else "")
     }
 
     /** Schedules whatever each series rule's guide now lists and isn't scheduled, recorded or cancelled yet; how many. */
@@ -215,6 +215,9 @@ class RecordingRepository(
         return true
     }
 
+    /** The confirmation after Record; until the viewer says "Don't show again" it comes with a note on how recording works. */
+    private fun confirm(text: String) { prompt.value = if (RecordingTip.hidden) Prompt.Notice(text) else Prompt.RecordingTip(text) }
+
     fun keepRecording() { declined = true; prompt.value = null }
 
     /** Recording switched off: scheduled ones are forgotten, running ones stop and keep what they saved. */
@@ -233,3 +236,11 @@ class RecordingRepository(
 
 /** The reason on a series episode the viewer cancelled; such rows are hidden. */
 const val CANCELLED = "Cancelled"
+
+/** Whether the "how recording works" note is still shown after Record (set up by the app; off when there is no app, e.g. in tests). */
+object RecordingTip {
+    var prefs: android.content.SharedPreferences? = null
+    val hidden: Boolean get() = prefs?.getBoolean(KEY, false) ?: true
+    fun hide() { prefs?.edit()?.putBoolean(KEY, true)?.apply() }
+    private const val KEY = "hide_recording_tip"
+}

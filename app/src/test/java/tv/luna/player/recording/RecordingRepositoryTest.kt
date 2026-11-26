@@ -90,7 +90,7 @@ class RecordingRepositoryTest {
             assertEquals(now + 58 * MIN, it.scheduledStart); assertEquals(now + 95 * MIN, it.scheduledEnd)
             assertEquals(now + 60 * MIN, it.programmeStart); assertEquals(listOf(it.id), armed)
         }
-        assertTrue((r.prompt.value as Prompt.Notice).text.startsWith("Scheduled Film"))
+        assertTrue(when (val q = r.prompt.value) { is Prompt.Notice -> q.text; is Prompt.RecordingTip -> q.text; else -> "" }.startsWith("Scheduled Film"))
     }
 
     @Test fun scheduleTrimsBackToBack() = runTest {

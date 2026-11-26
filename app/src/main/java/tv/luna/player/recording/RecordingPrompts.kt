@@ -29,6 +29,8 @@ sealed interface Prompt {
     data class RecordNowStopsWatching(val channel: String, val onRecord: () -> Unit) : Prompt
     /** [leavePlayer]: playback was stopped for a recording; a full-screen live player returns to the guide. */
     data class Notice(val text: String, val leavePlayer: Boolean = false) : Prompt
+    /** A recording was set, with a short note on how recording works (until "Don't show again"). */
+    data class RecordingTip(val text: String) : Prompt
     /** A TV guide reminder going off while Luna is open. */
     data class Reminder(val title: String, val channel: String, val channelId: Long) : Prompt
 }
@@ -63,6 +65,12 @@ fun PromptHost(repo: RecordingRepository, onWatch: (Long) -> Unit = {}, onLeaveP
             Body("${q.title} is starting on ${q.channel}.")
             MenuItem("Watch now", Modifier.focusRequester(first)) { clear(q); onWatch(q.channelId) }
             MenuItem("Dismiss", Modifier) { clear(q) }
+        }
+        is Prompt.RecordingTip -> MenuFrame(q.text, onDismiss = { clear(q) }) { first ->
+            Body("Luna records in the background, so you can press Home, use other apps or turn the TV screen off. " +
+                "Just keep the box plugged in and online until it finishes.")
+            MenuItem("OK", Modifier.focusRequester(first)) { clear(q) }
+            MenuItem("Don't show this again", Modifier) { RecordingTip.hide(); clear(q) }
         }
         is Prompt.Notice -> {
             LaunchedEffect(q) { if (q.leavePlayer) onLeavePlayer(); delay(4_000); clear(q) }
