@@ -101,16 +101,14 @@ internal fun MenuFrame(title: String, onDismiss: () -> Unit, content: @Composabl
 }
 
 private val MENU_WIDTH = 420.dp
-private val PANEL_TOP = Color(0xFA1E3FAB)
-private val PANEL_BOTTOM = Color(0xFA16308F)
-private val PANEL_EDGE = Color(0x59A9C1FF)
-/** The blue panel every menu and dropdown sits on, deep enough to stand out from the blue background. */
-internal val PanelBrush = Brush.verticalGradient(listOf(PANEL_TOP, PANEL_BOTTOM))
+private val PANEL_EDGE: Color get() = tv.luna.player.ui.theme.Palette.panelEdge
+/** The panel every menu and dropdown sits on, deep enough to stand out from the background. */
+internal val PanelBrush: Brush get() = Brush.verticalGradient(listOf(tv.luna.player.ui.theme.Palette.panelTop, tv.luna.player.ui.theme.Palette.panelBottom))
 
 @Composable
 internal fun MenuItem(label: String, modifier: Modifier, onClick: () -> Unit) {
     FocusBox(onClick = onClick, modifier = modifier) { f ->
-        Text(label, fontSize = 15.sp, color = if (f) Color(0xFF06143D) else Color.White,
+        Text(label, fontSize = 15.sp, color = if (f) tv.luna.player.ui.theme.Palette.ink else Color.White,
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (f) Color.White else Color.Transparent)
                 .padding(horizontal = 14.dp, vertical = 9.dp))
     }

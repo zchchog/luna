@@ -103,7 +103,7 @@ fun PosterWall(modifier: Modifier) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     (list + list).forEach { url ->
-                        Box(Modifier.size(100.dp, 150.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x401F7BFF))) {
+                        Box(Modifier.size(100.dp, 150.dp).clip(RoundedCornerShape(8.dp)).background(tv.luna.player.ui.theme.Palette.bright.copy(alpha = .25f))) {
                             AsyncImage(url, null, contentScale = ContentScale.Crop, modifier = Modifier.size(100.dp, 150.dp))
                         }
                     }

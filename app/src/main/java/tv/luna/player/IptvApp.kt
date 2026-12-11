@@ -25,6 +25,12 @@ class IptvApp : Application(), coil.ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // A test build can wear any season (a file in the app's own folder); a normal install ignores it.
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            java.io.File(filesDir, "season.txt").takeIf { it.exists() }?.readText()?.trim()
+                ?.let { runCatching { tv.luna.player.ui.theme.Season.valueOf(it) }.getOrNull() }
+                ?.let { tv.luna.player.ui.theme.Season.forced = it; tv.luna.player.ui.theme.Palette.season = it }
+        }
         tv.luna.player.recording.RecordingTip.prefs = getSharedPreferences("luna_tips", MODE_PRIVATE)
         // Once per old playlist: encrypt its login and take it out of saved links (no-op afterwards).
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {

@@ -216,8 +216,8 @@ fun VodControls(
         AnimatedVisibility(showNext, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = if (visible) 96.dp else 40.dp),
             enter = fadeIn(tween(250)), exit = fadeOut(tween(200))) {
             FocusBox(onClick = { if (!nextGone) { nextGone = true; onNext() } }, modifier = Modifier.focusRequester(nextFocus)) { f ->
-                Row(Modifier.clip(RoundedCornerShape(14.dp)).background(if (f) Glow else Color(0xE606143D))
-                    .border(1.dp, if (f) Color.Transparent else Color(0x665CB8FF), RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
+                Row(Modifier.clip(RoundedCornerShape(14.dp)).background(if (f) Glow else tv.luna.player.ui.theme.Palette.ink.copy(alpha = .9f))
+                    .border(1.dp, if (f) Color.Transparent else tv.luna.player.ui.theme.Palette.accent.copy(alpha = .4f), RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column {
                         Text("NEXT EPISODE", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp, color = if (f) Ink else Accent)
@@ -335,7 +335,7 @@ private fun TrackList(title: String, options: List<Pair<String, Boolean>>, onPic
     LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
         Column(
-            Modifier.padding(end = 48.dp).width(300.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xF206143D))
+            Modifier.padding(end = 48.dp).width(300.dp).clip(RoundedCornerShape(18.dp)).background(tv.luna.player.ui.theme.Palette.ink.copy(alpha = .95f))
                 .border(1.dp, tv.luna.player.ui.theme.Palette.navBorder, RoundedCornerShape(18.dp)).padding(14.dp),
         ) {
             Text(title.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp, color = Accent,

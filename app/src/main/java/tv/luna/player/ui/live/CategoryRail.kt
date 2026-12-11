@@ -135,7 +135,7 @@ internal fun Rail(
                             .graphicsLayer { val sc = if (f) 1.025f else 1f; scaleX = sc; scaleY = sc }
                             .then(if (f) Modifier.shadow(14.dp, RoundedCornerShape(5.dp), ambientColor = tv.luna.player.ui.theme.Palette.glow, spotColor = tv.luna.player.ui.theme.Palette.glow) else Modifier)
                             .background(
-                                if (isMoving) Color(0xFF5CB8FF) else if (f) colors.focus else colors.cell,
+                                if (isMoving) tv.luna.player.ui.theme.Palette.accent else if (f) colors.focus else colors.cell,
                                 RoundedCornerShape(5.dp),
                             )
                             // The category being shown has a light edge, so it can be found again.

@@ -93,7 +93,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val density = androidx.compose.ui.platform.LocalDensity.current
             val conf = androidx.compose.ui.platform.LocalConfiguration.current
-            CompositionLocalProvider(LocalTheme provides Theme(AppColors)) {
+            // The look follows the date (Christmas, New Year, or the everyday blue); checked every minute so midnight changes it.
+            LaunchedEffect(Unit) { while (true) { tv.luna.player.ui.theme.Palette.season = tv.luna.player.ui.theme.Season.today(); delay(60_000) } }
+            CompositionLocalProvider(LocalTheme provides Theme(tv.luna.player.ui.theme.colorsFor(tv.luna.player.ui.theme.Palette.season))) {
             MaterialTheme(colorScheme = darkColorScheme()) {
             // Luna and Liquid Glass: every TV Text in Inter (the website's font). Inside MaterialTheme, which
             // otherwise sets its own sans-serif text style over anything provided outside it.
@@ -176,6 +178,16 @@ class MainActivity : ComponentActivity() {
                     }
                     }
                     screens()
+                    // Snow at Christmas, gold sparkles at New Year: over the main screens, never over full-screen video or on a small box.
+                    val lightBox = remember { tv.luna.player.util.isLightDevice(this@MainActivity) }
+                    if ((!lightBox || tv.luna.player.ui.theme.Season.forced != null) && (top == Screen.Live || top == Screen.Vod || top == Screen.Search || top == Screen.Recordings ||
+                            top is Screen.Detail || top is Screen.Settings)) {
+                        when (tv.luna.player.ui.theme.Palette.season) {
+                            tv.luna.player.ui.theme.Season.CHRISTMAS -> tv.luna.player.ui.theme.Snowfall(Modifier.fillMaxSize())
+                            tv.luna.player.ui.theme.Season.NEW_YEAR -> tv.luna.player.ui.theme.Sparkles(Modifier.fillMaxSize())
+                            else -> Unit
+                        }
+                    }
                     // The Luna logo, faint, in the top-right corner of the main screens (not over full-screen video or Settings,
                     // which has its own).
                     if (top == Screen.Live || top == Screen.Vod || top == Screen.Search || top == Screen.Recordings || top is Screen.Detail) {
