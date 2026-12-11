@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onSizeChanged
 import tv.luna.player.ui.theme.fadeGridEdges
 import androidx.compose.foundation.layout.height
@@ -133,7 +134,7 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
                     val matchState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
                     LazyVerticalGrid(GridCells.Fixed(7), state = matchState, verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 6.dp, end = 42.dp, bottom = 20.dp),
-                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp).fadeGridEdges(matchState, bottom = 40.dp, top = 110.dp, topHold = .5f)) {
+                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp).fadeGridEdges(matchState, bottom = 40.dp, top = 44.dp, topHold = .3f)) {
                     // Back from detail refocuses the opened match (the screen's first-item focus lands here).
                     val home = found.indexOfFirst { it.id == focused?.id }.coerceAtLeast(0)
                     itemsIndexed(found, key = { _, it -> it.id }) { i, item ->
@@ -145,7 +146,7 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
                 val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
                 LazyVerticalGrid(GridCells.Fixed(7), state = gridState, verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 6.dp, end = 42.dp, bottom = 20.dp),
-                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp).fadeGridEdges(gridState, bottom = 40.dp, top = 110.dp, topHold = .5f)) {
+                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp).fadeGridEdges(gridState, bottom = 40.dp, top = 44.dp, topHold = .3f)) {
                     itemsIndexed(grid, key = { _, it -> it.id }) { i, item ->
                         if (i == 0) claim()
                         Poster(item, Modifier.then(if (i == 0) Modifier.focusRequester(firstItem) else Modifier)
@@ -156,15 +157,23 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
             } else {
                 // The rows that have scrolled up fade out under the title and description, instead of being cut off flat.
                 val rowsState = androidx.compose.foundation.lazy.rememberLazyListState()
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                // Moving to another row brings that row (its heading and covers) to the top of the list, directly under the
+                // description, rather than leaving the one before it showing above.
+                var alignedRow by remember { mutableStateOf(0) }
+                val alignRow: (Int) -> Unit = { index ->
+                    if (index != alignedRow) { alignedRow = index; scope.launch { rowsState.animateScrollToItem(index) } }
+                }
                 // Starts 12 dp to the left, with matching padding inside, so the highlighted cover's outline is not clipped at the edge.
-                LazyColumn(Modifier.offset(x = (-12).dp).fillMaxSize().fadeListEdges(rowsState, bottom = 40.dp, top = 110.dp, topHold = .5f), state = rowsState,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp)) {
+                LazyColumn(Modifier.offset(x = (-12).dp).fillMaxSize().fadeListEdges(rowsState, bottom = 40.dp, top = 12.dp), state = rowsState,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, bottom = 170.dp)) {
                     if (favs.isNotEmpty()) item(key = "fav") {
-                        PosterRow("★ Favourites", favs, firstItem, vm, onOpen, openRail, claim)
+                        PosterRow("★ Favourites", favs, firstItem, vm, onOpen, openRail, claim, onFocusRow = { alignRow(0) })
                     }
                     itemsIndexed(cats, key = { _, c -> c.category.id }) { i, rc ->
                         val items by produceState<List<VodItem>?>(null, rc.category.id) { value = vm.inCategory(rc.category.id) }
-                        PosterRow(rc.category.name.ifEmpty { "Uncategorised" }, items, firstItem.takeIf { i == 0 && favs.isEmpty() }, vm, onOpen, openRail, claim)
+                        PosterRow(rc.category.name.ifEmpty { "Uncategorised" }, items, firstItem.takeIf { i == 0 && favs.isEmpty() }, vm, onOpen, openRail, claim,
+                            onFocusRow = { alignRow(i + (if (favs.isNotEmpty()) 1 else 0)) })
                     }
                 }
             }
@@ -195,7 +204,7 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
 private const val PLACEHOLDERS = 6
 
 @Composable
-private fun PosterRow(title: String, items: List<VodItem>?, focus: FocusRequester?, vm: VodViewModel, onOpen: (VodItem) -> Unit, openRail: () -> Unit, claim: @Composable () -> Unit) {
+private fun PosterRow(title: String, items: List<VodItem>?, focus: FocusRequester?, vm: VodViewModel, onOpen: (VodItem) -> Unit, openRail: () -> Unit, claim: @Composable () -> Unit, onFocusRow: () -> Unit = {}) {
     Column(Modifier.padding(bottom = 18.dp)) {
         Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.padding(bottom = 6.dp))
         // Padding leaves room for the focused poster's 1.06× scale and outline, which a LazyRow would clip.
@@ -208,7 +217,7 @@ private fun PosterRow(title: String, items: List<VodItem>?, focus: FocusRequeste
                 if (i == 0 && focus != null) claim()
                 Poster(item, Modifier.then(if (i == 0 && focus != null) Modifier.focusRequester(focus) else Modifier)
                     .onPreviewKeyEvent { if (i == 0 && leftKey(it)) { openRail(); true } else false },
-                    onFocused = { item?.let { vm.focused.value = it } }, onClick = { item?.let(onOpen) })
+                    onFocused = { item?.let { vm.focused.value = it }; onFocusRow() }, onClick = { item?.let(onOpen) })
             }
         }
     }
