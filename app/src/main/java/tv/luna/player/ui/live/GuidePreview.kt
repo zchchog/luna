@@ -117,7 +117,10 @@ fun Hero(ch: ChannelEntity?, name: String, progs: List<GuideProgramme>, now: Lon
         Box(Modifier.size(60.dp, 43.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
             ChannelLogo(ch, logoSource, Modifier.fillMaxSize().padding(4.dp))
         }
-        Text(cur?.title ?: name, fontSize = 31.sp, color = Color.White, maxLines = 1,
+        // Bold, as on the Movies and Series screens, and a long name steps down in size so it fits.
+        val title = cur?.title ?: name
+        val size = when { title.length <= 16 -> 36.sp; title.length <= 24 -> 31.sp; else -> 27.sp }
+        Text(title, fontSize = size, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp, bottom = 5.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
             if (cur != null) {
