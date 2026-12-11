@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import tv.luna.player.ui.theme.fadeGridEdges
 import androidx.compose.foundation.layout.height
 import tv.luna.player.ui.theme.fadeListEdges
@@ -101,6 +102,12 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
     val shift by androidx.compose.animation.core.animateFloatAsState(if (railOpen) 1f else 0f,
         androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "railShift")
     val moved = Modifier.graphicsLayer { translationX = (tv.luna.player.ui.live.RAIL_WIDTH + 12.dp).toPx() * shift }
+    // The rows of covers start just under the title block, so a film with no description doesn't leave a big empty gap:
+    // they slide up when the block is short and back down when a description arrives.
+    var heroHeight by remember { mutableStateOf(0) }
+    val listTop by androidx.compose.animation.core.animateDpAsState(
+        with(androidx.compose.ui.platform.LocalDensity.current) { (100.dp + heroHeight.toDp() + 34.dp).coerceIn(196.dp, 260.dp) },
+        androidx.compose.animation.core.tween(300), label = "listTop")
     Box(Modifier.fillMaxSize().guideBackground()) {
         Backdrop(focused?.let { details[it.id]?.backdrop })
         Box(Modifier.padding(start = 50.dp, top = 22.dp)) { nav() }
@@ -115,10 +122,10 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
         tv.luna.player.ui.search.SearchBar(query, { vm.query.value = it },
             "Search ${gridCat?.name ?: if (kind == Kind.MOVIE) "All Movies" else "All Series"}…",
             moved.padding(start = 50.dp, top = 62.dp).width(410.dp))
-        focused?.let { Hero(it, details[it.id], moved.padding(start = 50.dp, top = 100.dp).width(410.dp), titleLines = 1) }
+        focused?.let { Hero(it, details[it.id], moved.padding(start = 50.dp, top = 100.dp).width(410.dp).onSizeChanged { size -> heroHeight = size.height }, titleLines = 1) }
 
         val openRail = { railOpen = true }
-        Box(moved.padding(start = 50.dp, top = 260.dp).fillMaxSize()) {
+        Box(moved.padding(start = 50.dp, top = listTop).fillMaxSize()) {
             val found = matches
             if (found != null) {
                 if (found.isEmpty()) Text("No matches", fontSize = 15.sp, color = LocalTheme.current.colors.muted)
