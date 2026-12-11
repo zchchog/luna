@@ -6,9 +6,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-class IptvApp : Application() {
+class IptvApp : Application(), coil.ImageLoaderFactory {
     lateinit var container: AppContainer
         private set
+
+    /** Pictures (logos, covers) kept in memory: a modest share, smaller still on a small box. */
+    override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this)
+        .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(if (tv.luna.player.util.isLightDevice(this)) 0.05 else 0.1).build() }
+        .crossfade(false)
+        .build()
+
+    /** Out of sight or short of memory: let go of the pictures held for the screen. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_UI_HIDDEN) coil.Coil.imageLoader(this).memoryCache?.clear()
+    }
 
     override fun onCreate() {
         super.onCreate()

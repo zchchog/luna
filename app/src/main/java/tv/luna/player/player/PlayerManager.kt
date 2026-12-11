@@ -69,7 +69,20 @@ class PlayerManager(private val context: Context) {
             if (d == AudioDecoder.SOFTWARE) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
             else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF,
         ),
-    ).build()
+    ).setLoadControl(loadControl()).build()
+
+    /**
+     * How much of the stream is read ahead. The default can hold 50 seconds or well over 100 MB, which is a lot on a small
+     * box, and on a 4K channel it can starve everything else. A live picture needs only a few seconds in hand.
+     */
+    private fun loadControl(): androidx.media3.exoplayer.DefaultLoadControl {
+        val light = tv.luna.player.util.isLightDevice(context)
+        return androidx.media3.exoplayer.DefaultLoadControl.Builder()
+            .setBufferDurationsMs(8_000, if (light) 15_000 else 25_000, 1_500, 3_000)
+            .setTargetBufferBytes((if (light) 16 else 40) * 1024 * 1024)
+            .setPrioritizeTimeOverSizeThresholds(false)
+            .build()
+    }
 
     fun setAudioDecoder(d: AudioDecoder) {
         wantedDecoder = d

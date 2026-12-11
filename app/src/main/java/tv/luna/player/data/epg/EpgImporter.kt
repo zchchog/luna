@@ -36,7 +36,7 @@ class EpgImporter(
 
     /** Returns the number of programmes stored. */
     suspend fun import(source: EpgSourceEntity, daysToKeep: Int, pastDays: Int, batchSize: Int = 2000): Int =
-        withContext(Dispatchers.IO) {
+        withContext(tv.luna.player.util.BackgroundWork.dispatcher) {
             val t = now()
             val from = t - pastDays * DAY
             val to = t + daysToKeep * DAY

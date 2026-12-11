@@ -47,6 +47,8 @@ import tv.luna.player.IptvApp
 fun PosterWall(modifier: Modifier) {
     val ctx = LocalContext.current.applicationContext
     val c = (ctx as IptvApp).container
+    // A small box skips the decoration altogether.
+    if (tv.luna.player.util.isLightDevice(ctx)) return
     // UK series covers (not the playlist's own): the first six show as soon as they are found, the rest join in.
     val posters by produceState(cachedWall.orEmpty()) {
         if (cachedWall != null && cachedWall!!.size >= 12) { value = cachedWall!!; return@produceState }
@@ -56,7 +58,7 @@ fun PosterWall(modifier: Modifier) {
     if (posters.size < 6) return
     // Structured motion: tilted columns gliding in a steady loop, alternate columns going up and down
     // (no wandering back and forth). Each column holds PER posters drawn twice, so the loop is seamless.
-    val cols = 6
+    val cols = 4
     val per = (posters.size / cols).coerceIn(2, 9)
     val step = 160.dp // poster height + gap
     val columns = List(cols) { c ->
@@ -87,7 +89,7 @@ fun PosterWall(modifier: Modifier) {
     ) {
         // Bigger than the corner and tilted, so posters always reach past every edge (no empty gaps).
         Row(
-            Modifier.requiredSize(1000.dp, 820.dp).graphicsLayer { rotationZ = -12f; alpha = .9f },
+            Modifier.requiredSize(640.dp, 440.dp).graphicsLayer { rotationZ = -12f; alpha = .9f },
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         ) {
             columns.forEachIndexed { c, list ->
