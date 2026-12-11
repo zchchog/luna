@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import tv.luna.player.ui.theme.fadeGridEdges
 import androidx.compose.foundation.layout.height
 import tv.luna.player.ui.theme.fadeListEdges
 import androidx.compose.ui.draw.drawBehind
@@ -121,19 +122,23 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
             val found = matches
             if (found != null) {
                 if (found.isEmpty()) Text("No matches", fontSize = 15.sp, color = LocalTheme.current.colors.muted)
-                else LazyVerticalGrid(GridCells.Fixed(7), verticalArrangement = Arrangement.spacedBy(14.dp),
+                else {
+                    val matchState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                    LazyVerticalGrid(GridCells.Fixed(7), state = matchState, verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 6.dp, end = 42.dp, bottom = 20.dp),
-                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp)) {
+                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp).fadeGridEdges(matchState, bottom = 40.dp, top = 70.dp)) {
                     // Back from detail refocuses the opened match (the screen's first-item focus lands here).
                     val home = found.indexOfFirst { it.id == focused?.id }.coerceAtLeast(0)
                     itemsIndexed(found, key = { _, it -> it.id }) { i, item ->
                         Poster(item, Modifier.then(if (i == home) Modifier.focusRequester(firstItem) else Modifier).onPreviewKeyEvent { if (i % 7 == 0 && leftKey(it)) { openRail(); true } else false }, onFocused = { vm.focused.value = item }, onClick = { onOpen(item) })
                     }
+                    }
                 }
             } else if (gridCat != null) {
-                LazyVerticalGrid(GridCells.Fixed(7), verticalArrangement = Arrangement.spacedBy(14.dp),
+                val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                LazyVerticalGrid(GridCells.Fixed(7), state = gridState, verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 6.dp, end = 42.dp, bottom = 20.dp),
-                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp)) {
+                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp).fadeGridEdges(gridState, bottom = 40.dp, top = 70.dp)) {
                     itemsIndexed(grid, key = { _, it -> it.id }) { i, item ->
                         if (i == 0) claim()
                         Poster(item, Modifier.then(if (i == 0) Modifier.focusRequester(firstItem) else Modifier)
@@ -142,7 +147,9 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
                     }
                 }
             } else {
-                LazyColumn(Modifier.fillMaxSize()) {
+                // The rows that have scrolled up fade out under the title and description, instead of being cut off flat.
+                val rowsState = androidx.compose.foundation.lazy.rememberLazyListState()
+                LazyColumn(Modifier.fillMaxSize().fadeListEdges(rowsState, bottom = 40.dp, top = 70.dp), state = rowsState) {
                     if (favs.isNotEmpty()) item(key = "fav") {
                         PosterRow("★ Favourites", favs, firstItem, vm, onOpen, openRail, claim)
                     }

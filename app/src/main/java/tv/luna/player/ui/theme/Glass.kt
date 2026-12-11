@@ -120,6 +120,13 @@ fun Modifier.guideBackground(): Modifier = composed {
  * The fade is applied to the list's own picture, so whatever is behind the panel shows through naturally.
  */
 fun Modifier.fadeListEdges(state: androidx.compose.foundation.lazy.LazyListState, bottom: androidx.compose.ui.unit.Dp = 84.dp, top: androidx.compose.ui.unit.Dp = 30.dp): Modifier =
+    fadeEdges({ state.canScrollBackward }, bottom, top)
+
+/** The same fade for a grid of covers. */
+fun Modifier.fadeGridEdges(state: androidx.compose.foundation.lazy.grid.LazyGridState, bottom: androidx.compose.ui.unit.Dp = 84.dp, top: androidx.compose.ui.unit.Dp = 30.dp): Modifier =
+    fadeEdges({ state.canScrollBackward }, bottom, top)
+
+private fun Modifier.fadeEdges(scrolled: () -> Boolean, bottom: androidx.compose.ui.unit.Dp, top: androidx.compose.ui.unit.Dp): Modifier =
     graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
@@ -127,9 +134,8 @@ fun Modifier.fadeListEdges(state: androidx.compose.foundation.lazy.LazyListState
             if (h <= 0f) return@drawWithContent
             val b = ((h - bottom.toPx()) / h).coerceIn(0f, 1f)
             drawRect(Brush.verticalGradient(0f to Color.Black, b to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-            if (state.canScrollBackward) {
+            if (scrolled()) {
                 val t = (top.toPx() / h).coerceIn(0f, 1f)
                 drawRect(Brush.verticalGradient(0f to Color.Transparent, t to Color.Black, 1f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
             }
         }
-
