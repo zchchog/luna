@@ -119,14 +119,15 @@ fun Modifier.guideBackground(): Modifier = composed {
  * Fades the list out at the bottom edge (so it is clear there is more to scroll to) and, once scrolled, at the top too.
  * The fade is applied to the list's own picture, so whatever is behind the panel shows through naturally.
  */
-fun Modifier.fadeListEdges(state: androidx.compose.foundation.lazy.LazyListState, bottom: androidx.compose.ui.unit.Dp = 84.dp, top: androidx.compose.ui.unit.Dp = 30.dp): Modifier =
-    fadeEdges({ state.canScrollBackward }, bottom, top)
+fun Modifier.fadeListEdges(state: androidx.compose.foundation.lazy.LazyListState, bottom: androidx.compose.ui.unit.Dp = 84.dp, top: androidx.compose.ui.unit.Dp = 30.dp, topHold: Float = 0f): Modifier =
+    fadeEdges({ state.canScrollBackward }, bottom, top, topHold)
 
 /** The same fade for a grid of covers. */
-fun Modifier.fadeGridEdges(state: androidx.compose.foundation.lazy.grid.LazyGridState, bottom: androidx.compose.ui.unit.Dp = 84.dp, top: androidx.compose.ui.unit.Dp = 30.dp): Modifier =
-    fadeEdges({ state.canScrollBackward }, bottom, top)
+fun Modifier.fadeGridEdges(state: androidx.compose.foundation.lazy.grid.LazyGridState, bottom: androidx.compose.ui.unit.Dp = 84.dp, top: androidx.compose.ui.unit.Dp = 30.dp, topHold: Float = 0f): Modifier =
+    fadeEdges({ state.canScrollBackward }, bottom, top, topHold)
 
-private fun Modifier.fadeEdges(scrolled: () -> Boolean, bottom: androidx.compose.ui.unit.Dp, top: androidx.compose.ui.unit.Dp): Modifier =
+/** [topHold]: the share of the top fade that stays fully clear, so a sliver of a row just scrolled away does not show at all. */
+private fun Modifier.fadeEdges(scrolled: () -> Boolean, bottom: androidx.compose.ui.unit.Dp, top: androidx.compose.ui.unit.Dp, topHold: Float): Modifier =
     graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
@@ -136,6 +137,6 @@ private fun Modifier.fadeEdges(scrolled: () -> Boolean, bottom: androidx.compose
             drawRect(Brush.verticalGradient(0f to Color.Black, b to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
             if (scrolled()) {
                 val t = (top.toPx() / h).coerceIn(0f, 1f)
-                drawRect(Brush.verticalGradient(0f to Color.Transparent, t to Color.Black, 1f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                drawRect(Brush.verticalGradient(0f to Color.Transparent, t * topHold to Color.Transparent, t to Color.Black, 1f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
             }
         }

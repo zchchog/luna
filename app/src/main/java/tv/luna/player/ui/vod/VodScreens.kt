@@ -126,7 +126,7 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
                     val matchState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
                     LazyVerticalGrid(GridCells.Fixed(7), state = matchState, verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 6.dp, end = 42.dp, bottom = 20.dp),
-                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp).fadeGridEdges(matchState, bottom = 40.dp, top = 70.dp)) {
+                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp).fadeGridEdges(matchState, bottom = 40.dp, top = 110.dp, topHold = .5f)) {
                     // Back from detail refocuses the opened match (the screen's first-item focus lands here).
                     val home = found.indexOfFirst { it.id == focused?.id }.coerceAtLeast(0)
                     itemsIndexed(found, key = { _, it -> it.id }) { i, item ->
@@ -138,7 +138,7 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
                 val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
                 LazyVerticalGrid(GridCells.Fixed(7), state = gridState, verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 8.dp, top = 6.dp, end = 42.dp, bottom = 20.dp),
-                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp).fadeGridEdges(gridState, bottom = 40.dp, top = 70.dp)) {
+                    modifier = Modifier.fillMaxSize().offset(x = (-8).dp).fadeGridEdges(gridState, bottom = 40.dp, top = 110.dp, topHold = .5f)) {
                     itemsIndexed(grid, key = { _, it -> it.id }) { i, item ->
                         if (i == 0) claim()
                         Poster(item, Modifier.then(if (i == 0) Modifier.focusRequester(firstItem) else Modifier)
@@ -149,7 +149,9 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
             } else {
                 // The rows that have scrolled up fade out under the title and description, instead of being cut off flat.
                 val rowsState = androidx.compose.foundation.lazy.rememberLazyListState()
-                LazyColumn(Modifier.fillMaxSize().fadeListEdges(rowsState, bottom = 40.dp, top = 70.dp), state = rowsState) {
+                // Starts 12 dp to the left, with matching padding inside, so the highlighted cover's outline is not clipped at the edge.
+                LazyColumn(Modifier.offset(x = (-12).dp).fillMaxSize().fadeListEdges(rowsState, bottom = 40.dp, top = 110.dp, topHold = .5f), state = rowsState,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp)) {
                     if (favs.isNotEmpty()) item(key = "fav") {
                         PosterRow("★ Favourites", favs, firstItem, vm, onOpen, openRail, claim)
                     }
@@ -286,7 +288,9 @@ private fun Meta(item: VodItem, d: VodDetail?, extra: String? = null, resolution
 @Composable
 private fun Hero(item: VodItem, d: VodDetail?, modifier: Modifier, extra: String? = null, titleLines: Int = 2, resolution: String? = null) {
     Column(modifier) {
-        Text(item.name, fontSize = 40.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+        // A long name gets a smaller size so it fits, instead of being cut short.
+        val size = when { item.name.length <= 14 -> 38.sp; item.name.length <= 22 -> 31.sp; else -> 26.sp }
+        Text(item.name, fontSize = size, lineHeight = size * 1.1f, fontWeight = FontWeight.Bold, color = Color.White, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
         Meta(item, d, extra, resolution)
         d?.plot?.let {
             Text(it, fontSize = 12.5.sp, lineHeight = 18.sp, color = Color(0xFFD6D6D6), maxLines = 3, overflow = TextOverflow.Ellipsis,
