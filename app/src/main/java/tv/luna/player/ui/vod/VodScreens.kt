@@ -101,7 +101,7 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
         androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "railShift")
     val moved = Modifier.graphicsLayer { translationX = (tv.luna.player.ui.live.RAIL_WIDTH + 12.dp).toPx() * shift }
     Box(Modifier.fillMaxSize().guideBackground()) {
-        Backdrop(focused?.let { details[it.id]?.backdrop ?: it.poster })
+        Backdrop(focused?.let { details[it.id]?.backdrop })
         Box(Modifier.padding(start = 50.dp, top = 22.dp)) { nav() }
         Row(Modifier.align(Alignment.TopEnd).padding(top = 25.dp, end = 120.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Category", fontSize = 11.sp, color = LocalTheme.current.colors.muted)
@@ -247,7 +247,14 @@ fun Backdrop(url: String?) {
                 drawRect(Brush.horizontalGradient(0f to Color.Transparent, .45f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                 drawRect(Brush.verticalGradient(.55f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
             }) {
-            if (url != null) AsyncImage(url, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            // Only the real backdrop, never the cover scaled up (it looked soft, then jumped to the sharp one): it fades in
+            // once it has loaded, and out again as you move on.
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.animation.Crossfade(targetState = url, animationSpec = androidx.compose.animation.core.tween(500), label = "backdrop") { u ->
+                if (u != null) AsyncImage(
+                    coil.request.ImageRequest.Builder(ctx).data(u).crossfade(500).build(), null,
+                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
         }
     }
 }
@@ -352,7 +359,7 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onPlay: (url: String, title
     val resolution = (d?.height ?: vm.learnedHeight(item))?.let { tv.luna.player.player.resolutionLabel(it) }
 
     Box(Modifier.fillMaxSize().guideBackground()) {
-        Backdrop(d?.backdrop ?: item.poster)
+        Backdrop(d?.backdrop)
         if (item.kind == Kind.MOVIE) {
             Column(Modifier.padding(start = 50.dp, top = 55.dp).width(430.dp)) {
                 Hero(item, d, Modifier, resolution = resolution)
