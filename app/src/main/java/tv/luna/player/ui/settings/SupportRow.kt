@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
@@ -26,6 +27,7 @@ import tv.luna.player.BuildConfig
 @Composable
 fun AboutRows(s: tv.luna.player.data.settings.AppSettings, first: Modifier, onCheckOnOpen: (Boolean) -> Unit) {
     var result by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
     Text("Created by Luna Developers", fontSize = 18.sp, color = Color.White, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
     Text("Version ${BuildConfig.VERSION_NAME}", fontSize = 16.sp, color = Color.White, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
     Text("Based on IMD TV. Licence: GPL-3.0", fontSize = 16.sp, color = Color.White, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
@@ -47,4 +49,13 @@ fun AboutRows(s: tv.luna.player.data.settings.AppSettings, first: Modifier, onCh
         }
     }
     SwitchRow("Check for updates when Luna opens", "Show a pop-up whenever a new version is out", s.checkUpdatesOnOpen) { onCheckOnOpen(it) }
+    // Signed in by email: shows who, and lets them sign out (for example before handing the box on).
+    val signIn = (LocalContext.current.applicationContext as IptvApp).container.signIn
+    val who by produceState<String?>(null) { value = signIn.signedInEmail() }
+    var confirmOut by remember { mutableStateOf(false) }
+    if (signIn.enabled && who != null) SettingRow("Signed in as $who", "Sign out of Luna on this box", null) { confirmOut = true }
+    if (confirmOut) tv.luna.player.ui.ContextMenu("Sign out of Luna?", listOf(
+        "Sign out" to { confirmOut = false; androidx.lifecycle.ViewModelProvider(context as androidx.activity.ComponentActivity)[tv.luna.player.ui.AppViewModel::class.java].signOut() },
+        "Cancel" to { confirmOut = false },
+    )) { confirmOut = false }
 }

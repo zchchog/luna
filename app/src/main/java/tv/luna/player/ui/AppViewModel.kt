@@ -84,13 +84,50 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val active = c.providerRepository.activeProviderId.first()
             hasProvider = active != null
             // Registration is asked once, on a fresh install. Boxes already set up (updating from an older Luna) count as registered.
-            var registered = c.activation.isActivated()
-            if (!registered && hasProvider) { c.activation.markActivated(); registered = true }
-            stack.value = if (registered) startStack(hasProvider) else listOf(Screen.Activate)
+            if (c.signIn.enabled) {
+                // Everyone signs in with their email (no exceptions for boxes that were set up before).
+                val signedIn = c.signIn.isSignedIn()
+                stack.value = if (signedIn) startStack(hasProvider) else listOf(Screen.Activate)
+                if (signedIn) watchSignIn()
+            } else {
+                // The old registration codes, until sign-in by email is switched on.
+                var registered = c.activation.isActivated()
+                if (!registered && hasProvider) { c.activation.markActivated(); registered = true }
+                stack.value = if (registered) startStack(hasProvider) else listOf(Screen.Activate)
+            }
         }
     }
 
     private fun push(s: Screen) { stack.value = stack.value + s }
+
+    val usesEmailSignIn: Boolean get() = c.signIn.enabled
+    private var watching = false
+
+    /** While Luna is open: ask the helper now and every few hours whether this sign-in is still wanted; if not, back to sign-in. */
+    private fun watchSignIn() {
+        if (watching) return
+        watching = true
+        viewModelScope.launch {
+            while (true) {
+                if (c.signIn.recheck() == tv.luna.player.data.security.SignIn.Check.REJECTED) { player.stop(); stack.value = listOf(Screen.Activate) }
+                kotlinx.coroutines.delay(6 * 3_600_000L)
+            }
+        }
+    }
+
+    private val deviceName: String get() = android.os.Build.MODEL.orEmpty().ifBlank { "Android TV" }
+
+    suspend fun requestSignInCode(email: String): Boolean = c.signIn.requestCode(email, deviceName)
+
+    suspend fun verifySignIn(email: String, code: String): tv.luna.player.data.security.SignIn.Result {
+        val r = c.signIn.verify(email, code, deviceName)
+        if (r == tv.luna.player.data.security.SignIn.Result.OK) { stack.value = startStack(hasProvider); watching = false; watchSignIn() }
+        return r
+    }
+
+    suspend fun signedInEmail(): String? = c.signIn.signedInEmail()
+
+    fun signOut() { viewModelScope.launch { c.signIn.signOut(); watching = false; player.stop(); stack.value = listOf(Screen.Activate) } }
 
     /** A registration code: true when accepted (Luna then carries on to setup). */
     suspend fun activate(code: String): Boolean {

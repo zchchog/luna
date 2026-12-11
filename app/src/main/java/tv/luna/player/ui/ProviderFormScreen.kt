@@ -511,3 +511,100 @@ fun ActivateScreen(check: suspend (String) -> Boolean) {
         }
     }
 }
+
+/**
+ * Sign in by email, in two steps: the email address, then the 6-digit code that was sent to it. The answer to "send a code" is
+ * the same whether or not the email is on the list, so this screen can't be used to find out who is.
+ */
+@Composable
+fun SignInScreen(request: suspend (String) -> Boolean, verify: suspend (String, String) -> tv.luna.player.data.security.SignIn.Result) {
+    var step by remember { mutableStateOf(0) }
+    var email by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val first = remember { FocusRequester() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    FocusOnShow(first)
+    // Going to the code step (or back) puts the highlight on that step's box.
+    androidx.compose.runtime.LaunchedEffect(step) { androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { }; runCatching { first.requestFocus() } }
+
+    fun sendCode() {
+        if (busy) return
+        if (!email.trim().matches(Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))) { message = "Type your email address first."; return }
+        busy = true; message = null
+        scope.launch {
+            val sent = request(email)
+            busy = false
+            if (sent) { step = 1; code = ""; notice = "If that email is on the list, a code is on its way." }
+            else message = "Couldn't reach Luna's sign-in. Check your internet and try again."
+        }
+    }
+
+    fun submit() {
+        if (busy) return
+        if (code.filter { it.isDigit() }.length < 6) { message = "Type the 6-digit code from the email."; return }
+        busy = true; message = null
+        scope.launch {
+            val r = verify(email, code)
+            busy = false
+            message = when (r) {
+                tv.luna.player.data.security.SignIn.Result.OK -> null
+                tv.luna.player.data.security.SignIn.Result.WRONG -> "That code isn't right. Check it and try again."
+                tv.luna.player.data.security.SignIn.Result.LOCKED -> "Too many wrong tries. Ask for a new code."
+                tv.luna.player.data.security.SignIn.Result.EXPIRED -> "That code has run out, or the email isn't on the list. Ask for a new code."
+                tv.luna.player.data.security.SignIn.Result.NETWORK -> "Couldn't reach Luna's sign-in. Check your internet and try again."
+            }
+        }
+    }
+
+    BrandBackground(glowX = .26f, glowY = 1.25f, glowR = .45f) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 72.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.width(390.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                LunaWordmark(72.sp, 12.sp)
+                Row(Modifier.clip(RoundedCornerShape(8.dp)).background(tv.luna.player.ui.theme.Palette.accent.copy(alpha = .16f)).padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(LockIcon, BrandGlow, 14.dp)
+                    Text("INVITE ONLY", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp, color = BrandGlow)
+                }
+                Text("Welcome to Luna", fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp, color = Color.White)
+                Text("Luna is invite only. Sign in with the email address you were invited with. We'll email you a code, and you stay signed in.",
+                    fontSize = 15.sp, lineHeight = 22.sp, color = Soft)
+                Row(Modifier.padding(top = 8.dp).panel().padding(horizontal = 15.dp, vertical = 13.dp),
+                    horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Icon(ChatIcon, BrandGlow, 20.dp)
+                    Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            append("Not on the list? To be invited, message ")
+                            withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) { append("@novadrop:matrix.org") }
+                            append(" on the ")
+                            withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) { append("Element X") }
+                            append(" app.")
+                        },
+                        fontSize = 12.sp, lineHeight = 18.sp, color = Color(0xE6EEF3FF),
+                    )
+                }
+            }
+            Column(Modifier.width(380.dp).panel().padding(horizontal = 26.dp, vertical = 26.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                if (step == 0) {
+                    Text("Sign in", fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = Color.White)
+                    LunaField("Your email", email, keyboard = KeyboardType.Email, placeholder = "you@example.com", problem = message != null && !busy,
+                        modifier = Modifier.focusRequester(first)) { email = it; message = null }
+                    message?.let { Text(it, fontSize = 13.sp, color = Color(0xFFFFB4A8)) }
+                    PillButton(if (busy) "Sending…" else "Send me a code", width = 328.dp) { sendCode() }
+                } else {
+                    Text("Check your email", fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = Color.White)
+                    Text("We sent a 6-digit code to ${email.trim()}.", fontSize = 13.sp, lineHeight = 19.sp, color = Soft)
+                    LunaField("6-digit code", code, keyboard = KeyboardType.Number, placeholder = "123456", problem = message != null && !busy,
+                        modifier = Modifier.focusRequester(first)) { code = it; message = null }
+                    (message ?: notice)?.let { Text(it, fontSize = 13.sp, color = if (message != null) Color(0xFFFFB4A8) else Faint) }
+                    PillButton(if (busy) "Checking…" else "Sign in", width = 328.dp) { submit() }
+                    PillButton("Send a new code", width = 328.dp) { sendCode() }
+                    PillButton("Use a different email", width = 328.dp) { step = 0; message = null; notice = null }
+                }
+            }
+        }
+    }
+}

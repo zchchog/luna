@@ -163,7 +163,8 @@ class MainActivity : ComponentActivity() {
                     val screens = @androidx.compose.runtime.Composable {
                     when (top) {
                         Screen.Loading -> Unit
-                        Screen.Activate -> tv.luna.player.ui.ActivateScreen { app.activate(it) }
+                        Screen.Activate -> if (app.usesEmailSignIn) tv.luna.player.ui.SignInScreen(app::requestSignInCode, app::verifySignIn)
+                            else tv.luna.player.ui.ActivateScreen { app.activate(it) }
                         is Screen.Setup -> Box(Modifier.fillMaxSize().background(LocalTheme.current.colors.vodBg)) { ProviderFormScreen(app, top.editId) }
                         is Screen.Settings -> SettingsScreen(settingsVm, onAddPlaylist = app::addPlaylist, onEditPlaylist = app::editPlaylist,
                             onDeletePlaylist = app::deletePlaylist, onUsePlaylist = { live.resetForPlaylistSwitch(); app.usePlaylist(it) }, initialGroup = top.group)

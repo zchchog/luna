@@ -79,6 +79,12 @@ class AppContainer(context: Context) {
     val settings: SettingsRepository by lazy { SettingsRepository(prefs) }
     /** First-run registration code. */
     val activation: tv.luna.player.data.security.Activation by lazy { tv.luna.player.data.security.Activation(prefs) }
+    /** Sign in by email (once the helper's address is set; a test build can point at another with a file in its own folder). */
+    val signIn: tv.luna.player.data.security.SignIn by lazy {
+        val override = if (appContext.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
+            java.io.File(appContext.filesDir, "signin-url.txt").takeIf { it.exists() }?.readText()?.trim() else null
+        tv.luna.player.data.security.SignIn(prefs, http, override ?: tv.luna.player.data.security.SignInConfig.URL)
+    }
     /** TV guide reminders (pop-up or notification a minute before). */
     val reminders: tv.luna.player.reminders.Reminders by lazy { tv.luna.player.reminders.Reminders(appContext, db, recordings.prompt) }
     val epgImporter: EpgImporter by lazy { EpgImporter(db, http, XmltvParser()) }
