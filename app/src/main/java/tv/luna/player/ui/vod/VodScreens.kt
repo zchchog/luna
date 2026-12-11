@@ -244,8 +244,12 @@ fun Backdrop(url: String?) {
             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
-                drawRect(Brush.horizontalGradient(0f to Color.Transparent, .45f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-                drawRect(Brush.verticalGradient(.55f to Color.Black, 1f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                // The same long, gentle fades as the live preview in the TV guide, so the picture melts into the background; it is
+                // gone before the rows of covers start, so nothing sits on top of a busy part of it.
+                drawRect(Brush.horizontalGradient(0f to Color.Transparent, .18f to Color.Black.copy(alpha = .12f),
+                    .38f to Color.Black.copy(alpha = .55f), .62f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = .35f), .12f to Color.Black,
+                    .32f to Color.Black.copy(alpha = .8f), .52f to Color.Black.copy(alpha = .25f), .64f to Color.Transparent), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
             }) {
             // Only the real backdrop, never the cover scaled up (it looked soft, then jumped to the sharp one): it fades in
             // once it has loaded, and out again as you move on.
