@@ -83,24 +83,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val active = c.providerRepository.activeProviderId.first()
             hasProvider = active != null
-            // Registration is asked once, on a fresh install. Boxes already set up (updating from an older Luna) count as registered.
-            if (c.signIn.enabled) {
-                // Everyone signs in with their email (no exceptions for boxes that were set up before).
-                val signedIn = c.signIn.isSignedIn()
-                stack.value = if (signedIn) startStack(hasProvider) else listOf(Screen.Activate)
-                if (signedIn) watchSignIn()
-            } else {
-                // The old registration codes, until sign-in by email is switched on.
-                var registered = c.activation.isActivated()
-                if (!registered && hasProvider) { c.activation.markActivated(); registered = true }
-                stack.value = if (registered) startStack(hasProvider) else listOf(Screen.Activate)
-            }
+            // Everyone signs in with their email, including boxes that were set up before.
+            val signedIn = c.signIn.isSignedIn()
+            stack.value = if (signedIn) startStack(hasProvider) else listOf(Screen.Activate)
+            if (signedIn) watchSignIn()
         }
     }
 
     private fun push(s: Screen) { stack.value = stack.value + s }
 
-    val usesEmailSignIn: Boolean get() = c.signIn.enabled
     private var watching = false
 
     /** While Luna is open: ask the helper now and every few hours whether this sign-in is still wanted; if not, back to sign-in. */
@@ -128,13 +119,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun signedInEmail(): String? = c.signIn.signedInEmail()
 
     fun signOut() { viewModelScope.launch { c.signIn.signOut(); watching = false; player.stop(); stack.value = listOf(Screen.Activate) } }
-
-    /** A registration code: true when accepted (Luna then carries on to setup). */
-    suspend fun activate(code: String): Boolean {
-        val ok = c.activation.tryCode(code)
-        if (ok) stack.value = startStack(hasProvider)
-        return ok
-    }
 
     fun selectTab(t: Tab) {
         if (t == Tab.SETTINGS) { push(Screen.Settings()); return }

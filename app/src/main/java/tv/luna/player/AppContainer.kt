@@ -77,8 +77,6 @@ class AppContainer(context: Context) {
     val logos: LogoRepository by lazy { LogoRepository(db, http, logoDir) }
     val logoPack: LogoPackRepository by lazy { LogoPackRepository(db, logoDir) }
     val settings: SettingsRepository by lazy { SettingsRepository(prefs) }
-    /** First-run registration code. */
-    val activation: tv.luna.player.data.security.Activation by lazy { tv.luna.player.data.security.Activation(prefs) }
     /** Sign in by email (once the helper's address is set; a test build can point at another with a file in its own folder). */
     val signIn: tv.luna.player.data.security.SignIn by lazy {
         val override = if (appContext.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)

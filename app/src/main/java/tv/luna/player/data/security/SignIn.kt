@@ -16,7 +16,7 @@ import org.json.JSONObject
 
 /** The web address of Luna's sign-in helper (the Google Sheet script). It is an address, not a secret. Empty = not set up yet. */
 object SignInConfig {
-    const val URL = ""
+    const val URL = "https://script.google.com/macros/s/AKfycbxLMPkRb2R3p_6tcI1cF8qy3rL7ezW01vcq3mBbF0OS3nVy-9rbTVkfcRVRa3Feg0YF/exec"
 }
 
 /**
